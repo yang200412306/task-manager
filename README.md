@@ -1,16 +1,16 @@
 # 练习二：智能任务管理系统（Node.js + Express + Supabase）
 
-一个真正能存数据的任务系统：Express 提供 API，Supabase 存储数据，浏览器页面操作。
-不依赖 Vercel：**已部署到 GitHub Pages**（纯前端版，浏览器直连 Supabase），也可以按第七节把 Express 版跑在服务器/云平台上。
+一个真正能存数据的任务系统：Express 提供 API，Supabase 存储数据，浏览器页面操作。仓库同时支持两条上线路线。
 
-- 线上地址：**https://yang200412306.github.io/task-manager/**
+- **GitHub Pages（已上线，纯前端）**：https://yang200412306.github.io/task-manager/
+- **Vercel（Serverless，跑 Express）**：按第七节导入部署，得到 `xxx.vercel.app`
 - 仓库：https://github.com/yang200412306/task-manager
 
 ## 完整链路
 
-注册 Supabase → 建数据表 → 本地填密钥跑通 → 推 GitHub → GitHub Pages 上线 → 打开网页填一次密钥即可用
+注册 Supabase → 建数据表 → 本地填密钥跑通 → 推 GitHub → 选 Pages（无后端）或 Vercel（有 API）上线
 
-> 原方案里的「Vercel 部署」已去掉：Pages 版见第六节，需要保留后端的部署方式见第七节。
+> 第六节是已上线的 Pages 方案，第七节是 Vercel 方案，第八节是 Render / 云服务器 / 内网穿透等备选。
 
 ---
 
@@ -101,7 +101,39 @@ python3 -m http.server 4000     # 打开 http://localhost:4000
 
 两个版本的差别：`server.js` 版有后端、密钥留在服务端；`docs/` 版无后端、密钥在浏览器里，换来的是能直接上 GitHub Pages。
 
-## 七、其他部署方式（Render / 云服务器 / 内网穿透）
+## 七、Vercel 部署（Serverless）
+
+仓库已按 Vercel 的 Serverless 形态改好：`server.js` 只在直接运行时 `listen`，被平台调用时导出 Express `app`；根目录的 `vercel.json` 把所有请求交给这个函数。
+
+**最快方式：一键导入（不用装 CLI）**
+
+1. 打开 <https://vercel.com/new/clone?repository-url=https://github.com/yang200412306/task-manager>，用 GitHub 账号登录授权
+2. 仓库选 `task-manager`，Framework Preset 保持 **Other**
+3. 展开 `Environment Variables`，加两条（必须，否则接口会返回「尚未配置密钥」）：
+   - `SUPABASE_URL` = 你的 Project URL
+   - `SUPABASE_ANON_KEY` = 你的 anon public key
+4. 点 `Deploy`，约 1~2 分钟得到 `https://task-manager-xxxx.vercel.app`
+5. 手机和电脑分别打开，能看到同一份任务数据，即完成
+
+**命令行方式（本机已装 CLI）**
+
+```bash
+npm i -g vercel          # 已装可跳过
+vercel login             # 浏览器授权
+vercel link              # 关联/新建项目
+vercel env add SUPABASE_URL production
+vercel env add SUPABASE_ANON_KEY production
+vercel --prod
+```
+
+**注意事项**
+- Serverless 是无状态的，每次请求都可能冷启动，首屏比常驻服务慢 1~2 秒，属正常
+- 免费 Hobby 套餐有每月调用额度，课堂演示够用
+- `vercel.app` 域名在国内访问可能不稳定，打不开时换网络或用 Pages 版演示
+- 环境变量改完必须 **Redeploy** 才生效；`.env` 不会被上传，密钥只存在平台侧
+- 本机验证过 Serverless 调用方式（只导出 app、不监听端口），增删改查与静态页均正常；Vercel 线上效果以你实际部署为准
+
+## 八、其他部署方式（Render / 云服务器 / 内网穿透）
 
 本项目是标准 Node 应用，只需要一个能执行 `node server.js` 的环境，没有任何平台专属文件。
 
@@ -191,7 +223,7 @@ cpolar http 3000
 
 > 三选一即可，不必都做。验收时只要能证明「换设备打开看到同一份数据」就算达标。
 
-## 八、验收清单
+## 九、验收清单
 
 - [ ] Supabase 中存在 `tasks` 表，且 `priority` 带 `高/中/低` 约束
 - [ ] 本地 `npm start` 可添加 / 完成 / 删除 / 筛选任务，刷新数据不丢
@@ -200,7 +232,7 @@ cpolar http 3000
 - [ ] 手机和电脑分别打开，看到同一份任务数据
 - [ ] 提交：Pages 网址 + GitHub 仓库地址 + 一句心得（提问几次、改了哪些提示词）
 
-## 九、接口一览（方便调试和写心得）
+## 十、接口一览（方便调试和写心得）
 
 | 方法 | 路径 | 说明 | 示例请求体 |
 | --- | --- | --- | --- |
@@ -213,7 +245,7 @@ cpolar http 3000
 
 所有错误统一返回 `{ "error": "中文说明", "hint": "下一步怎么办" }`，前端会把这两段一起弹出来，不会只显示「请求失败」。
 
-## 十、常见问题
+## 十一、常见问题
 
 | 现象 | 原因 | 解决办法 |
 | --- | --- | --- |
@@ -231,8 +263,11 @@ cpolar http 3000
 | Pages 版提示「密钥无效」 | key 复制不全或有空格 | 重新复制 `anon public` key，整串粘贴，别手动换行 |
 | Pages 版连不上库 | Project URL 写错 / 项目被暂停 | URL 以 `https://` 开头且不带结尾斜杠；到 Supabase 控制台确认项目状态 |
 | 换设备打开又要填密钥 | 配置只存在本机 | 用页面右上角「复制分享链接」发过去，或手动填一次 |
+| Vercel 部署后页面 404 | `vercel.json` 没提交或路由不对 | 确认仓库根目录有 `vercel.json`，且内容是 `routes: /(.*) -> server.js`；改完 Redeploy |
+| Vercel 接口 500「尚未配置密钥」 | 环境变量没加或没重新部署 | Settings → Environment Variables 加两条后点 Redeploy（旧部署不会自动读新变量） |
+| Vercel 部署成功但很慢 | Serverless 冷启动 | 正常；连续访问会快，或改用 Render 常驻实例 |
 
-## 十一、文件说明
+## 十二、文件说明
 
 ```
 task-manager/
@@ -243,6 +278,8 @@ task-manager/
 ├── render.yaml            # Render 一键部署蓝图（替代 vercel.json）
 ├── Dockerfile             # 通用容器镜像（云服务器 / Railway / Zeabur 等）
 ├── .dockerignore
+├── vercel.json            # Vercel Serverless 路由（所有请求交给 server.js）
+├── .vercelignore          # Vercel 上传时忽略的文件
 ├── docs/
 │   └── index.html         # GitHub Pages 版（纯前端直连 Supabase，无需后端）
 ├── supabase/
@@ -253,7 +290,7 @@ task-manager/
 
 与原文档的差异：删除了 `vercel.json`（Vercel 专属路由配置），改为 GitHub Pages（`docs/`）+ `render.yaml` + `Dockerfile` 三条路线；README 第六节是已上线的 Pages 方案，第七节是保留 Express 的替代部署；补了接口表、参数校验说明和更细的排错表。
 
-## 十二、拓展挑战（学有余力）
+## 十三、拓展挑战（学有余力）
 
 - 增加深色模式、任务完成率统计（页面已带完成率，可继续做图表）。
 - 给任务加「截止日期」，按逾期天数排序。

@@ -6,6 +6,7 @@
  */
 require('dotenv').config();
 
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
@@ -15,6 +16,14 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const PRIORITIES = ['高', '中', '低'];
 const TITLE_MAX = 120;
+
+/**
+ * 前端目录：本地运行时是 ./public；
+ * 放到 Vercel 的 Serverless 函数里时，__dirname 可能落在 /var/task，兜底用 cwd。
+ */
+const PUBLIC_DIR = [path.join(__dirname, 'public'), path.join(process.cwd(), 'public')].find(
+  (dir) => fs.existsSync(path.join(dir, 'index.html'))
+) || path.join(__dirname, 'public');
 
 /** 只有在两项密钥都填写时才创建客户端，避免启动即崩溃 */
 const supabase =
@@ -247,7 +256,7 @@ app.delete('/api/tasks/:id', async (req, res) => {
 
 /* ------------------------------ 静态页面与兜底 ------------------------------ */
 
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
 
 // 未知的 /api 路径统一返回 JSON，别让前端拿到一坨 HTML
 app.use('/api', (req, res) => {
@@ -256,7 +265,7 @@ app.use('/api', (req, res) => {
 
 // 其余路径交给前端页面（单页式体验）
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
 
 // 统一的错误兜底
@@ -269,7 +278,12 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: '服务器内部错误', hint: err.message });
 });
 
-app.listen(PORT, () => {
-  console.log(`\n  任务管理系统已启动：http://localhost:${PORT}`);
-  console.log(`  Supabase 配置：${supabase ? '已就绪' : '未配置（请填写 .env）'}\n`);
-});
+// 本地/服务器直接运行时才监听端口；被 Vercel 的 Serverless 函数 require 时只导出 app
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n  任务管理系统已启动：http://localhost:${PORT}`);
+    console.log(`  Supabase 配置：${supabase ? '已就绪' : '未配置（请填写 .env）'}\n`);
+  });
+}
+
+module.exports = app;
