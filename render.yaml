@@ -1,0 +1,18 @@
+# Render Blueprint：一键把本项目建成免费 Web Service
+# 用法：仓库推到 GitHub 后，Render → New → Blueprint → 选这个仓库，按提示填两个密钥即可
+services:
+  - type: web
+    name: task-manager
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: NODE_VERSION
+        value: "20"

@@ -1,215 +1,263 @@
-# 练习二：智能任务管理系统（Node.js Express + Supabase）
+# 练习二：智能任务管理系统（Node.js + Express + Supabase）
 
-## 一、功能与最终效果
+一个真正能存数据的任务系统：Express 提供 API，Supabase 存储数据，浏览器页面操作。
+不依赖 Vercel：**已部署到 GitHub Pages**（纯前端版，浏览器直连 Supabase），也可以按第七节把 Express 版跑在服务器/云平台上。
 
-- 顶部输入框写任务标题，下拉框选优先级（高 / 中 / 低），点击“添加”入库；
-- 任务列表按创建时间倒序显示（最新在最上面）；
-- 每条任务显示：标题、优先级标签、完成状态、创建时间；
-- 每条任务有“完成 / 未完成”切换按钮和“删除”按钮；
-- 顶部可按优先级筛选：全部 / 高 / 中 / 低；
-- 已完成任务文字自动加删除线、颜色变淡；
-- 关掉浏览器再打开，数据仍保存在 Supabase 云端数据库；
-- 最终部署到 Vercel，得到一个 `https://xxx.vercel.app` 公网网址。
+- 线上地址：**https://yang200412306.github.io/task-manager/**
+- 仓库：https://github.com/yang200412306/task-manager
 
-## 二、项目结构
+## 完整链路
+
+注册 Supabase → 建数据表 → 本地填密钥跑通 → 推 GitHub → GitHub Pages 上线 → 打开网页填一次密钥即可用
+
+> 原方案里的「Vercel 部署」已去掉：Pages 版见第六节，需要保留后端的部署方式见第七节。
+
+---
+
+## 一、注册 Supabase 并创建项目
+
+1. 打开 https://supabase.com ，用 GitHub 账号 Sign Up / 登录。
+2. 点击 `New Project`：
+   - Name：`task-manager-你的名字`
+   - Database Password：点 `Generate` 生成并**复制保存**
+   - Region：选 **Singapore（新加坡）**（离国内最近，延迟最低）
+3. 等待约 2 分钟，项目创建完成。
+
+## 二、创建数据表（含 RLS 策略）
+
+1. 进入项目，左侧菜单 `SQL Editor` → `New query`。
+2. 打开本项目 `supabase/schema.sql`，复制**全部内容**粘贴进去。
+3. 点击 `Run`，看到 `Success. No rows returned` 即成功。
+4. 左侧 `Table Editor` 中能看到 `tasks` 表，字段为：
+   `id`、`title`（标题）、`priority`（优先级）、`completed`（完成状态）、`created_at`（创建时间）。
+
+> SQL 中已开启行级安全（RLS），并配置了 `anon` 角色的增删改查策略，课堂演示可直接读写，不用再单独处理 RLS 报错。
+> `priority` 字段在数据库层面就限定了 `高 / 中 / 低` 三个值，写错会被直接拒绝（比只在前端校验更可靠）。
+
+## 三、获取并填写 Supabase 密钥
+
+1. 在 Supabase 项目左侧点 `Project Settings`（齿轮图标）→ `API`。
+2. 复制两项：
+   - `Project URL`（形如 `https://xxxx.supabase.co`，**结尾不要带斜杠**）
+   - `anon public` key（`eyJ` 开头的一长串）
+3. 在项目根目录，把 `.env.example` 复制一份并改名为 `.env`，填入这两项：
+
+   ```
+   SUPABASE_URL=https://你的项目ID.supabase.co
+   SUPABASE_ANON_KEY=eyJ你的anon公开key
+   PORT=3000
+   ```
+
+   `.env` 已被 `.gitignore` 忽略，不会提交到 GitHub。
+
+> 用的是 `anon` 公开密钥，不是 `service_role` 密钥 —— 后者权限过大，绝不能放到前端项目里。
+
+## 四、本地运行
+
+```bash
+npm install
+npm start
+```
+
+浏览器打开 http://localhost:3000 ，添加几条任务、刷新页面数据仍在，即本地跑通。
+开发时可用 `npm run dev`（Node 18+ 自带 `--watch`，改代码自动重启）。
+
+打开页面后右上角状态点应为绿色「已连接 Supabase」；如果是灰色「密钥未配置」，说明 `.env` 没填或没重启服务。
+
+## 五、推送到 GitHub
+
+1. GitHub 右上角 `+` → `New repository`，名字填 `task-manager-你的名字`，选 **Public**，不勾选 README，创建。
+2. 本目录终端依次执行：
+
+   ```bash
+   git init
+   git add .
+   git commit -m "练习二：智能任务管理系统"
+   git branch -M main
+   git remote add origin https://github.com/你的用户名/task-manager-你的名字.git
+   git push -u origin main
+   ```
+
+   推送前可先 `git status` 确认 `.env` 没有被加进去（它应该在 ignored 列表里）。
+
+## 六、GitHub Pages 部署（已配置，无后端）
+
+`docs/` 目录是一份**纯前端版本**，浏览器直接调 Supabase REST 接口，不依赖 Express，因此可以托管在 GitHub Pages 上，得到一个公网网址。
+
+- 线上地址：`https://yang200412306.github.io/task-manager/`
+- Pages 源：`main` 分支的 `/docs` 目录（仓库 Settings → Pages 里设置，已通过 API 开启）
+- 首次打开会要求填 `Project URL` 和 `anon public key`，只存在本机 `localStorage`，不会上传
+- 点右上角「复制分享链接」会生成带 `?sb_url=…&sb_key=…` 的链接，发给别人可直接用；页面打开后会自动把密钥从地址栏抹掉
+
+> `anon` key 本来就是设计成可公开在前端的（受 RLS 约束），所以放链接里不算泄密；但 `service_role` key 绝对不能这样用。
+> `docs/` 版把 RLS 放开给 `anon` 读写，方便课堂演示；真实项目应改成 Supabase Auth + 按用户隔离的策略。
+
+本地预览 `docs/` 版（不需要 Express）：
+
+```bash
+cd docs
+python3 -m http.server 4000     # 打开 http://localhost:4000
+```
+
+两个版本的差别：`server.js` 版有后端、密钥留在服务端；`docs/` 版无后端、密钥在浏览器里，换来的是能直接上 GitHub Pages。
+
+## 七、其他部署方式（Render / 云服务器 / 内网穿透）
+
+本项目是标准 Node 应用，只需要一个能执行 `node server.js` 的环境，没有任何平台专属文件。
+
+### 方案 A：Render 免费云（最省事，推荐课堂作业用）
+
+1. 打开 https://render.com ，用 GitHub 账号登录（免费注册**不需要信用卡**）。
+2. 右上 `New` → `Web Service` → 选择刚推上去的仓库（首次需要授权 Render 读取 GitHub）。
+3. 填写配置：
+   - Language / Runtime：**Node**
+   - Build Command：`npm install`
+   - Start Command：`npm start`
+   - Instance Type：**Free**
+   - Region：**Singapore**
+4. 展开 `Environment Variables`，逐条添加：
+   - `SUPABASE_URL` = 你的 Project URL
+   - `SUPABASE_ANON_KEY` = 你的 anon key
+   - `NODE_VERSION` = `20`（可选，锁版本更稳）
+5. 点击 `Create Web Service`，等 2~3 分钟，得到 `https://task-manager-xxxx.onrender.com`。
+
+也可以更省一步：仓库里已带 `render.yaml`，在 Render 用 `New` → `Blueprint` 选仓库，它会自动读好配置，你只需填两个密钥。
+
+**免费实例的两个特点（提前知道免得踩坑）：**
+- 15 分钟无人访问会休眠，下次打开要等 30~60 秒冷启动，属正常现象，不是挂了。
+- 免费实例每月有额度上限，够作业演示用。
+
+### 方案 B：自己的云服务器 / 任意 Docker 平台（国内访问快）
+
+有服务器（阿里云 / 腾讯云 / 华为云学生机都行）：
+
+```bash
+# 1) 装 Node 20（Ubuntu 示例）
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs git
+
+# 2) 拉代码、装依赖
+git clone https://github.com/你的用户名/task-manager-你的名字.git
+cd task-manager-你的名字
+npm install --omit=dev
+
+# 3) 写 .env（内容同上）
+cp .env.example .env && vi .env
+
+# 4) 用 pm2 常驻运行
+sudo npm i -g pm2
+pm2 start server.js --name task-manager
+pm2 save && pm2 startup
+```
+
+用 Docker 则更干净（仓库已带 `Dockerfile`）：
+
+```bash
+docker build -t task-manager .
+docker run -d --name task-manager -p 3000:3000 --env-file .env --restart unless-stopped task-manager
+```
+
+想用 80 端口 + 域名，加一层 Nginx 反向代理：
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+记得在云厂商安全组放行对应端口（80 / 443）。
+
+同样的 `Dockerfile` 也能直接丢给 Railway、Zeabur、Koyeb、Fly.io 等平台使用。
+
+### 方案 C：完全不部署，本地跑 + 内网穿透（手机也能访问）
+
+同一 Wi-Fi 下最简单：`npm start` 后，手机浏览器打开 `http://电脑的局域网IP:3000`（IP 用 `ipconfig` / `ifconfig` 查）。
+
+不在同一网络（比如手机流量）时，用免费内网穿透，把本机 3000 端口映射到公网：
+
+```bash
+# cpolar（国内，注册后可免费用）
+cpolar http 3000
+# 或 natapp / ngrok
+```
+
+命令会返回一个公网地址，手机直接打开即可。免费隧道每次重启地址会变，作业演示够用。
+
+> 三选一即可，不必都做。验收时只要能证明「换设备打开看到同一份数据」就算达标。
+
+## 八、验收清单
+
+- [ ] Supabase 中存在 `tasks` 表，且 `priority` 带 `高/中/低` 约束
+- [ ] 本地 `npm start` 可添加 / 完成 / 删除 / 筛选任务，刷新数据不丢
+- [ ] GitHub Pages 网址公网可访问：https://yang200412306.github.io/task-manager/
+- [ ] Pages 版首次打开填 URL + anon key 后能正常增删改查（换手机打开同样可用）
+- [ ] 手机和电脑分别打开，看到同一份任务数据
+- [ ] 提交：Pages 网址 + GitHub 仓库地址 + 一句心得（提问几次、改了哪些提示词）
+
+## 九、接口一览（方便调试和写心得）
+
+| 方法 | 路径 | 说明 | 示例请求体 |
+| --- | --- | --- | --- |
+| GET | `/api/health` | 健康检查，返回是否已配置密钥 | — |
+| GET | `/api/tasks` | 任务列表（按创建时间倒序） | — |
+| GET | `/api/tasks?priority=高` | 按优先级筛选（`高`/`中`/`低`） | — |
+| POST | `/api/tasks` | 新增任务 | `{"title":"复习索引","priority":"高"}` |
+| PATCH | `/api/tasks/:id` | 改完成状态 / 标题 / 优先级 | `{"completed":true}` |
+| DELETE | `/api/tasks/:id` | 删除任务（成功返回 204） | — |
+
+所有错误统一返回 `{ "error": "中文说明", "hint": "下一步怎么办" }`，前端会把这两段一起弹出来，不会只显示「请求失败」。
+
+## 十、常见问题
+
+| 现象 | 原因 | 解决办法 |
+| --- | --- | --- |
+| 接口 500「尚未配置 Supabase 密钥」 | `.env` 不存在或没读到 | 本地：在项目根目录建 `.env` 后**重启** `npm start`；云平台：检查 Environment Variables 是否保存，改完要重新部署 |
+| 报 `row-level security` / `permission denied` | anon 策略没建或角色不对 | 重新执行 `supabase/schema.sql`，确认策略是 `to anon` 且 `with check (true)` |
+| 部署成功但页面 404 / 空白 | 启动目录不对，或 `public/` 没上传 | 确认启动命令在项目根目录执行（`npm start`），仓库里能看到 `public/index.html`；本地 `git status` 确认文件都提交了 |
+| 页面能打开但列表一直报错 | 服务器访问不了 Supabase | 看部署平台日志；确认 `SUPABASE_URL` 没有多余空格和结尾斜杠 |
+| 部署后接口 401「密钥无效」 | anon key 复制错 / 用了 service_role | 重新复制 `anon public` key，注意首尾不要带引号或空格 |
+| 中文优先级存不进去 | 表不是用本项目 SQL 建的 | 用本项目 `schema.sql` 重建表，`priority` 只允许 `高/中/低` |
+| Render 首次打开要等半分钟 | 免费实例休眠后冷启动 | 正常现象；演示前先访问一次「唤醒」 |
+| Render 部署报 `No start command` | 没识别成 Node 项目 | 手动把 Start Command 填成 `npm start`，或在仓库保留 `package.json` |
+| 手机打不开局域网地址 | 防火墙 / 不同网段 | 关闭电脑防火墙的 Node 入站拦截，确认手机和电脑在同一 Wi-Fi |
+| 删除后列表不刷新 | 浏览器缓存了旧页面 | 强制刷新（Ctrl/Cmd + Shift + R） |
+| Pages 打开是空白 / 404 | Pages 源目录没设对 | 仓库 Settings → Pages，Source 选 `Deploy from a branch`，分支 `main`、目录 `/docs` |
+| Pages 版提示「密钥无效」 | key 复制不全或有空格 | 重新复制 `anon public` key，整串粘贴，别手动换行 |
+| Pages 版连不上库 | Project URL 写错 / 项目被暂停 | URL 以 `https://` 开头且不带结尾斜杠；到 Supabase 控制台确认项目状态 |
+| 换设备打开又要填密钥 | 配置只存在本机 | 用页面右上角「复制分享链接」发过去，或手动填一次 |
+
+## 十一、文件说明
 
 ```
 task-manager/
-├── server.js              # Node.js + Express 服务器（提供 API + 托管页面）
-├── package.json            # 项目依赖清单
-├── vercel.json             # Vercel 部署路由配置
-├── .env.example            # 环境变量示例（复制为 .env 后填写）
-├── .gitignore              # 忽略 node_modules / .env 等
-├── sql/
-│   └── schema.sql          # 建表 SQL + RLS 访问策略
+├── server.js              # Express 服务器：REST API + 托管前端 + 错误翻译
+├── package.json           # 依赖与启动脚本
+├── .env.example           # 环境变量模板（复制为 .env 填写）
+├── .gitignore             # 忽略 node_modules 与 .env
+├── render.yaml            # Render 一键部署蓝图（替代 vercel.json）
+├── Dockerfile             # 通用容器镜像（云服务器 / Railway / Zeabur 等）
+├── .dockerignore
+├── docs/
+│   └── index.html         # GitHub Pages 版（纯前端直连 Supabase，无需后端）
+├── supabase/
+│   └── schema.sql         # 建表 + 索引 + RLS 匿名策略
 └── public/
-    └── index.html         # 前端页面（浏览器里看到的界面）
+    └── index.html         # 前端页面（单文件，含样式与逻辑）
 ```
 
-## 三、准备账号
+与原文档的差异：删除了 `vercel.json`（Vercel 专属路由配置），改为 GitHub Pages（`docs/`）+ `render.yaml` + `Dockerfile` 三条路线；README 第六节是已上线的 Pages 方案，第七节是保留 Express 的替代部署；补了接口表、参数校验说明和更细的排错表。
 
-| 平台 | 地址 | 作用 | 是否免费 |
-| --- | --- | --- | --- |
-| 豆包（AI 助手） | https://www.doubao.com | 生成 / 改造代码 | 免费 |
-| Supabase | https://supabase.com | 云端 PostgreSQL 数据库 | 免费 |
-| GitHub | https://github.com | 存放代码、版本管理 | 免费 |
-| Vercel | https://vercel.com | 部署上线 | 免费 |
+## 十二、拓展挑战（学有余力）
 
-> 后三个平台都可用 GitHub 账号一键登录。
+- 增加深色模式、任务完成率统计（页面已带完成率，可继续做图表）。
+- 给任务加「截止日期」，按逾期天数排序。
+- 研究 Supabase Auth，实现登录后只能看到自己的任务（届时把 RLS 策略从 `to anon` 改成按 `auth.uid()` 过滤）。
+- 加 `PATCH` 改标题的入口，做成行内编辑。
 
-## 四、第一步：创建 Supabase 项目与数据表
-
-### 4.1 新建项目
-
-1. 登录 https://supabase.com ，点击 `New Project`；
-2. 填写：
-   - Name：`task-manager-你的名字`
-   - Database Password：点击 `Generate` 生成并保存好
-   - Region：选 `Southeast Asia (Singapore)`（新加坡，国内访问最快）
-3. 点击 `Create`，等待 1～2 分钟状态变为 `Active`。
-
-### 4.2 建表并配置 RLS
-
-进入项目左侧 `SQL Editor`（闪电图标）→ `New query`，把 `sql/schema.sql` 中的内容完整粘贴进去，点击 `Run`。
-
-看到 `Success. No rows returned` 即成功。
-
-`tasks` 表结构：
-
-| 字段 | 类型 | 作用 |
-| --- | --- | --- |
-| id | bigint 自增主键 | 任务唯一编号 |
-| title | text | 任务标题 |
-| priority | text，只能是 高 / 中 / 低 | 优先级 |
-| completed | boolean，默认 false | 是否完成 |
-| created_at | timestamptz，默认当前时间 | 创建时间（用来倒序） |
-
-### 4.3 获取连接凭据
-
-左侧点击齿轮图标 `Project Settings` → `API Keys`（或顶部 `Connect` → `App Frameworks`），复制两项：
-
-- **Project URL**：形如 `https://xxxxxxxx.supabase.co`
-- **Publishable key**：形如 `sb_publishable_xxxxxxxx`
-
-> ⚠️ 旁边以 `sb_secret_...` 开头的是保密密钥，不要复制、不要发给别人、不要传到 GitHub。
-
-## 五、第二步：本地跑通
-
-### 5.1 安装依赖
-
-```bash
-cd task-manager
-npm install
-```
-
-### 5.2 填写环境变量
-
-复制 `.env.example` 为 `.env`：
-
-```bash
-# Linux / macOS
-cp .env.example .env
-
-# Windows PowerShell
-Copy-Item .env.example .env
-```
-
-编辑 `.env`，填入 4.3 节拿到的凭据：
-
-```env
-SUPABASE_URL=https://xxxxxxxx.supabase.co
-SUPABASE_ANON_KEY=sb_publishable_xxxxxxxx
-```
-
-### 5.3 启动服务
-
-```bash
-npm start
-# 等价于：node server.js
-```
-
-浏览器访问：
-
-```
-http://localhost:3000
-```
-
-在页面上测试：添加任务、切换完成状态、删除、按优先级筛选；关掉浏览器重新打开，数据还在即全链路打通。
-
-## 六、第三步：推送到 GitHub
-
-1. 在 GitHub 右上角 `+` → `New repository`：
-   - Repository name：`task-manager-你的名字`
-   - 选 `Public`
-   - **不要**勾选 `Add a README file`
-   - 点击 `Create repository`
-2. 在本地项目目录执行（替换成你自己的仓库地址）：
-
-```bash
-git init
-git add .
-git commit -m "init: 智能任务管理系统"
-git branch -M main
-git remote add origin https://github.com/你的用户名/task-manager-你的名字.git
-git push -u origin main
-```
-
-> 注意：`.env` 已在 `.gitignore` 中，**不会**被提交到 GitHub。
-
-## 七、第四步：Vercel 部署上线
-
-1. 登录 https://vercel.com ，点击 `Add New` → `Project`；
-2. 在仓库列表找到 `task-manager-你的名字`，点击 `Import`；
-3. Framework 选 `Other`，确认能识别为 Node 项目；
-4. 在 `Environment Variables` 区域逐条添加（变量名不要改）：
-
-   | Name | Value |
-   | --- | --- |
-   | `SUPABASE_URL` | 4.3 节拿到的 Project URL |
-   | `SUPABASE_ANON_KEY` | 4.3 节拿到的 Publishable key |
-
-5. 点击 `Deploy`，等待 1～3 分钟；
-6. 获得 `https://task-manager-xxx.vercel.app` 网址。
-
-✅ 达成标志：在 Vercel 网址上加一条任务，回到 Supabase 的 `Table Editor` 能看到这条新数据；不同设备打开都能看到同一份数据。
-
-## 八、完整验证清单
-
-- [ ] 本地页面能添加、完成、删除、筛选任务
-- [ ] Supabase 左侧 `Table Editor` 能看到 `tasks` 表及数据
-- [ ] GitHub 仓库页面能看到完整代码
-- [ ] `.env` 文件**没有**出现在 GitHub 仓库里
-- [ ] Vercel 给的 `.vercel.app` 网址能正常打开
-- [ ] 在 Vercel 网址上加任务，Supabase 后台能看到新数据
-- [ ] 关掉浏览器再打开 Vercel 网址，数据还在
-
-## 九、常见问题排查（FAQ）
-
-**Q1：点添加任务报错 `new row violates row-level security policy`**
-RLS 策略没开全。回到 4.2 节，把 `schema.sql` 中四条 `create policy` 语句重新跑一遍。
-
-**Q2：报错 `relation "tasks" does not exist`**
-表没建成功。回到 4.2 节重跑建表 SQL，或在 `Table Editor` 里确认表是否存在。
-
-**Q3：`git push` 报错 `Permission denied` 或要求输入密码**
-GitHub 2021 年后不再支持账号密码 push：HTTPS 方式在弹窗中授权登录，或生成 SSH key 配置到 GitHub 账号。
-
-**Q4：不小心把 `.env` 和 key 传到了 GitHub**
-立刻：去 Supabase 后台 `API Keys` 页面轮换（rotate）该密钥生成新的；本地删掉 `.env`，重新 commit 并 push；以后 `.env` 必须留在 `.gitignore` 里。
-
-**Q5：Vercel 部署失败 / 打开网址报错**
-进入 Vercel 项目 `Deployments`，点最新一次部署查看 `Build Logs` 红色报错。最常见原因是环境变量没配全或变量名拼错；改完环境变量后记得 `Redeploy`。
-
-**Q6：本地能看到数据，Vercel 网址上看不到**
-两边连的不是同一个 Supabase 项目。核对 Vercel 里 `SUPABASE_URL` 的项目 ID，与浏览器地址栏 Supabase 后台的项目 ID 是否一致。
-
-**Q7：Supabase 提示旧 anon key 要弃用**
-旧版 `eyJ...` JWT key 停用后，去 `Project Settings → API Keys` 复制新的 `sb_publishable_...`，替换本地 `.env` 和 Vercel 环境变量即可，代码不用改。
-
-## 十、可复用提示词（供后续向 AI 提问）
-
-**提示词一：生成应用**
-
-```
-请使用 nodejs + supabase 数据库开发一个智能任务管理系统，要求：
-1. 功能：输入框 + 优先级下拉（高/中/低）添加任务；任务列表显示标题、优先级、完成状态；每条任务有“完成/未完成”切换按钮和“删除”按钮；按优先级筛选（全部/高/中/低）；
-2. 页面要求：中文界面，简洁美观，任务按创建时间倒序显示，已完成的任务加删除线。
-```
-
-**提示词二：切换到自己的 Supabase**
-
-```
-请把这个应用的后端数据层切换到我自己的 Supabase 项目：
-SUPABASE_URL = https://你的项目ID.supabase.co
-SUPABASE_ANON_KEY = sb_publishable_你的key
-要求：后端使用 @supabase/supabase-js 通过 REST API 访问 tasks 表，保持前端功能不变。
-```
-
-## 十一、课后拓展
-
-- 给任务加“截止日期”字段，逾期任务标红；
-- 加搜索框，按标题模糊搜索；
-- 加统计面板：共多少条、完成多少条、高优先级剩几条；
-- 把 RLS 策略改成“登录用户只能看自己的任务”（接入 Supabase Auth）；
-- 在 Vercel 上绑定自己的域名；
-- 改一行代码 push 到 GitHub，观察 Vercel 自动重新部署。
+> （注：部分内容由豆包 AI 生成）

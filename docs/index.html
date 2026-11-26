@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f766e" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 17l5 5 9-11' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+<title>智能任务管理系统</title>
+<style>
+  :root {
+    --bg: #f3f6f6;
+    --card: #ffffff;
+    --ink: #172322;
+    --ink-soft: #5b6a68;
+    --line: #e2e9e8;
+    --brand: #0f766e;
+    --brand-soft: #e6f4f1;
+    --shadow: 0 1px 2px rgba(18, 44, 42, .04), 0 12px 28px rgba(18, 44, 42, .07);
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1000px 520px at 12% -10%, #d7ece8 0%, transparent 60%),
+      radial-gradient(900px 460px at 100% 0%, #e8efec 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font: 15px/1.6 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 32px 16px 56px;
+  }
+
+  .wrap { max-width: 780px; margin: 0 auto; }
+
+  header { margin-bottom: 20px; }
+
+  .brandline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--brand); font-size: 13px; font-weight: 600; letter-spacing: .06em; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); }
+  .dot.off { background: #b9c4c2; }
+
+  .brandline .spacer { flex: 1 1 auto; }
+
+  h1 { margin: 10px 0 8px; font-size: 28px; line-height: 1.25; letter-spacing: -.02em; font-weight: 700; }
+  .sub { margin: 0; color: var(--ink-soft); font-size: 14px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat .k { font-size: 12px; color: var(--ink-soft); }
+  .stat .v { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+  .card + .card { margin-top: 14px; }
+
+  .add-form { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .input, .select {
+    border: 1px solid var(--line); border-radius: 10px; background: #fbfdfd; color: var(--ink);
+    font: inherit; transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .input { flex: 1 1 220px; min-width: 0; height: 44px; padding: 0 14px; }
+  .input::placeholder { color: #9dacaa; }
+  .input:focus, .select:focus { outline: none; border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px rgba(15, 118, 110, .12); }
+
+  .select {
+    height: 44px; padding: 0 34px 0 12px; cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6a68' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+
+  .btn { height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: transform .12s, filter .15s, opacity .15s; white-space: nowrap; }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0 4px; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .chip { border: 1px solid var(--line); background: #fff; color: var(--ink-soft); border-radius: 999px; padding: 6px 13px; font: inherit; font-size: 13px; cursor: pointer; transition: all .15s; font-weight: 500; }
+  .chip:hover { border-color: #cbd8d6; color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--brand-soft); border-color: #b7ded6; color: var(--brand); font-weight: 600; }
+  .chip .n { opacity: .7; margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+  .ghost { border: 1px solid var(--line); background: #fff; color: var(--ink-soft); height: 34px; padding: 0 12px; border-radius: 9px; font: inherit; font-size: 13px; cursor: pointer; }
+  .ghost:hover { color: var(--ink); border-color: #cbd8d6; }
+
+  .list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+  .task { display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fdfefe; transition: border-color .15s, background .15s; }
+  .task:hover { border-color: #cfdedb; background: #fff; }
+  .task.done { background: #f8faf9; }
+
+  .check { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; border: 1.6px solid #c3d1ce; background: #fff; cursor: pointer; display: grid; place-items: center; transition: all .15s; padding: 0; }
+  .check:hover { border-color: var(--brand); }
+  .check[aria-checked="true"] { background: var(--brand); border-color: var(--brand); }
+  .check svg { width: 13px; height: 13px; opacity: 0; transform: scale(.7); transition: all .15s; stroke: #fff; }
+  .check[aria-checked="true"] svg { opacity: 1; transform: scale(1); }
+
+  .body { flex: 1 1 auto; min-width: 0; }
+  .title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; word-break: break-word; }
+  .task.done .title { color: var(--ink-soft); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+  .meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
+  .tag { font-size: 11.5px; font-weight: 600; line-height: 1.7; padding: 0 8px; border-radius: 6px; border: 1px solid transparent; }
+  .tag.high { color: #b23c38; background: #fdeceb; border-color: #f7d5d3; }
+  .tag.mid  { color: #b06a12; background: #fdf3e4; border-color: #f6e2c4; }
+  .tag.low  { color: #37628f; background: #ecf3fb; border-color: #d6e5f5; }
+  .time { font-size: 12px; color: #90a09e; font-variant-numeric: tabular-nums; }
+
+  .del { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a9b8b5; cursor: pointer; display: grid; place-items: center; transition: all .15s; padding: 0; }
+  .del:hover { color: #d9534f; background: #fdeeed; border-color: #f7d5d3; }
+  .del svg { width: 15px; height: 15px; }
+
+  .empty { text-align: center; padding: 44px 16px 38px; color: var(--ink-soft); }
+  .empty .icon { width: 46px; height: 46px; margin: 0 auto 12px; border-radius: 50%; background: var(--brand-soft); display: grid; place-items: center; }
+  .empty .icon svg { width: 22px; height: 22px; stroke: var(--brand); }
+  .empty p { margin: 0; font-size: 14px; }
+  .empty p.tip { font-size: 12.5px; color: #97a6a3; margin-top: 4px; }
+
+  .skeleton { height: 54px; border-radius: 12px; background: linear-gradient(90deg, #eff4f3 25%, #f7faf9 37%, #eff4f3 63%); background-size: 400% 100%; animation: shimmer 1.3s ease infinite; }
+  @keyframes shimmer { 0% { background-position: 100% 0 } 100% { background-position: 0 0 } }
+
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 18px); max-width: min(92vw, 520px); background: #22312f; color: #fff; border-radius: 11px; padding: 11px 16px; font-size: 13.5px; line-height: 1.5; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); opacity: 0; pointer-events: none; transition: all .22s ease; z-index: 50; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: #8f2f2b; }
+
+  footer { margin-top: 26px; text-align: center; font-size: 12px; color: #9aa8a6; }
+
+  /* ---------- 首次配置 ---------- */
+  .setup-title { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+  .setup-desc { margin: 0 0 16px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.65; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; letter-spacing: .02em; }
+  .field .input { width: 100%; height: 46px; }
+  .field .hint { margin: 5px 0 0; font-size: 12px; color: #93a3a1; }
+  .setup-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .setup-actions .btn { flex: 0 0 auto; }
+  .setup-note { margin-top: 14px; padding: 11px 13px; background: #f6faf9; border: 1px dashed #d5e5e1; border-radius: 10px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.65; }
+  .setup-note b { color: var(--ink); }
+  .err { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fdeceb; border: 1px solid #f7d5d3; color: #a53934; font-size: 13px; line-height: 1.6; display: none; }
+  .err.show { display: block; }
+
+  @media (max-width: 560px) {
+    body { padding: 22px 12px 44px; }
+    h1 { font-size: 23px; }
+    .stats { gap: 8px; }
+    .stat { padding: 10px 11px; }
+    .stat .v { font-size: 19px; }
+    .card { padding: 14px; }
+    .add-form .btn { flex: 1 1 100%; }
+    .select { flex: 1 1 108px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brandline">
+      <span class="dot off" id="statusDot"></span>
+      <span id="statusText">尚未连接数据库</span>
+      <span class="spacer"></span>
+      <button class="ghost" type="button" id="settingsBtn" hidden>设置</button>
+      <button class="ghost" type="button" id="shareBtn" hidden>复制分享链接</button>
+    </div>
+    <h1>智能任务管理</h1>
+    <p class="sub">纯前端直连 Supabase —— 换台设备打开也是同一份任务，无需任何后端服务器。</p>
+  </header>
+
+  <!-- 首次配置 -->
+  <section class="card" id="setupCard">
+    <h2 class="setup-title">连接你的 Supabase</h2>
+    <p class="setup-desc">
+      在 Supabase 控制台依次打开 <b>Project Settings → API</b>，复制
+      <b>Project URL</b> 和 <b>anon public</b> key 填到下面。配置只保存在本机浏览器，不会上传到任何地方。
+    </p>
+
+    <div class="field">
+      <label for="cfgUrl">Project URL</label>
+      <input class="input" id="cfgUrl" type="url" placeholder="https://xxxxxxxx.supabase.co" autocomplete="off" spellcheck="false" />
+      <p class="hint">形如 https://abcdefgh.supabase.co，结尾不要带斜杠</p>
+    </div>
+
+    <div class="field">
+      <label for="cfgKey">anon public key</label>
+      <input class="input" id="cfgKey" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." autocomplete="off" spellcheck="false" />
+      <p class="hint">eyJ 开头的一长串，是公开密钥，可以用在前端；不要填 service_role key</p>
+    </div>
+
+    <div class="setup-actions">
+      <button class="btn" type="button" id="saveCfgBtn">保存并连接</button>
+    </div>
+
+    <div class="err" id="cfgErr"></div>
+
+    <div class="setup-note">
+      <b>还没建表？</b>先把仓库里的 <code>supabase/schema.sql</code> 全文粘到 Supabase 的 SQL Editor 执行一次，
+      表建好后再回来连接。若提示 <code>row-level security</code>，说明 SQL 没执行成功。
+    </div>
+  </section>
+
+  <!-- 主界面 -->
+  <div id="main" hidden>
+    <section class="stats" aria-label="任务统计">
+      <div class="stat"><div class="k">全部任务</div><div class="v" id="statTotal">0</div></div>
+      <div class="stat"><div class="k">已完成</div><div class="v" id="statDone">0</div></div>
+      <div class="stat"><div class="k">完成率</div><div class="v" id="statRate">0<small>%</small></div></div>
+    </section>
+
+    <section class="card">
+      <form class="add-form" id="addForm" autocomplete="off">
+        <input class="input" id="titleInput" type="text" maxlength="120" placeholder="今天要做什么？例如：复习数据库索引" aria-label="任务标题" />
+        <select class="select" id="prioritySelect" aria-label="优先级">
+          <option value="高">高优先级</option>
+          <option value="中" selected>中优先级</option>
+          <option value="低">低优先级</option>
+        </select>
+        <button class="btn" id="addBtn" type="submit">添加任务</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <div class="filters" id="filters" role="group" aria-label="按优先级筛选">
+          <button class="chip" type="button" data-priority="" aria-pressed="true">全部<span class="n" data-count="all">0</span></button>
+          <button class="chip" type="button" data-priority="高" aria-pressed="false">高<span class="n" data-count="高">0</span></button>
+          <button class="chip" type="button" data-priority="中" aria-pressed="false">中<span class="n" data-count="中">0</span></button>
+          <button class="chip" type="button" data-priority="低" aria-pressed="false">低<span class="n" data-count="低">0</span></button>
+        </div>
+        <button class="ghost" type="button" id="refreshBtn">刷新</button>
+      </div>
+
+      <div class="list" id="taskList" aria-live="polite">
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>练习二 · GitHub Pages + Supabase（无后端）</footer>
+</div>
+
+<div class="toast" id="toast" role="alert"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'task-manager-supabase-config';
+  var PRIORITIES = ['高', '中', '低'];
+  var TITLE_MAX = 120;
+
+  var state = { tasks: [], priority: '', loading: false, config: null };
+
+  var el = {
+    setupCard: document.getElementById('setupCard'),
+    main: document.getElementById('main'),
+    cfgUrl: document.getElementById('cfgUrl'),
+    cfgKey: document.getElementById('cfgKey'),
+    cfgErr: document.getElementById('cfgErr'),
+    saveCfgBtn: document.getElementById('saveCfgBtn'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    shareBtn: document.getElementById('shareBtn'),
+    statusDot: document.getElementById('statusDot'),
+    statusText: document.getElementById('statusText'),
+    list: document.getElementById('taskList'),
+    form: document.getElementById('addForm'),
+    title: document.getElementById('titleInput'),
+    priority: document.getElementById('prioritySelect'),
+    addBtn: document.getElementById('addBtn'),
+    filters: document.getElementById('filters'),
+    refreshBtn: document.getElementById('refreshBtn'),
+    toast: document.getElementById('toast'),
+    statTotal: document.getElementById('statTotal'),
+    statDone: document.getElementById('statDone'),
+    statRate: document.getElementById('statRate'),
+  };
+
+  /* ------------------------------ 配置读写 ------------------------------ */
+
+  function readConfig() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var cfg = JSON.parse(raw);
+      if (cfg && cfg.url && cfg.key) return { url: normalizeUrl(cfg.url), key: String(cfg.key).trim() };
+    } catch (e) { /* 忽略损坏的本地数据 */ }
+    return null;
+  }
+
+  function normalizeUrl(url) {
+    return String(url).trim().replace(/\/+$/, '');
+  }
+
+  function saveConfig(cfg) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (e) { /* 隐私模式下可能失败 */ }
+  }
+
+  function validateConfig(url, key) {
+    var u = normalizeUrl(url);
+    var k = String(key || '').trim();
+    if (!u) return '请填写 Supabase Project URL';
+    if (!/^https?:\/\/[^\s/]+/i.test(u)) return 'Project URL 格式不对，应以 https:// 开头';
+    if (!k) return '请填写 anon public key';
+    if (/\s/.test(k)) return 'key 中间不能有空格，请重新复制';
+    if (k.length < 60) return 'key 看起来太短了，anon key 通常是 200 字符以上';
+    if (/^sb_secret_/i.test(k)) return '这是 secret key，前端只能用 anon public key';
+    return '';
+  }
+
+  function applyQueryConfig() {
+    var params = new URLSearchParams(window.location.search);
+    var url = params.get('sb_url');
+    var key = params.get('sb_key');
+    if (!url || !key) return;
+    if (!validateConfig(url, key)) {
+      saveConfig({ url: normalizeUrl(url), key: key.trim() });
+      // 从地址栏去掉密钥，避免截图/复制时外泄
+      params.delete('sb_url');
+      params.delete('sb_key');
+      var qs = params.toString();
+      history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+    }
+  }
+
+  /* ------------------------------ 数据访问 ------------------------------ */
+
+  function api(path, options) {
+    var opts = options || {};
+    var cfg = state.config;
+    if (!cfg) return Promise.reject(new Error('尚未配置 Supabase 连接'));
+
+    var headers = {
+      apikey: cfg.key,
+      Authorization: 'Bearer ' + cfg.key,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+    if (opts.prefer) headers.Prefer = opts.prefer;
+
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+
+    return fetch(cfg.url + '/rest/v1/' + path, init).then(function (res) {
+      if (res.status === 204) return null;
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
+        if (!res.ok) {
+          throw translateError(res.status, data);
+        }
+        return data;
+      });
+    }).catch(function (err) {
+      if (err && err.isApiError) throw err;
+      if (err instanceof TypeError) throw translateError(0, { message: err.message });
+      throw err;
+    });
+  }
+
+  function translateError(status, data) {
+    var code = data && data.code;
+    var message = (data && (data.message || data.error_description || data.msg)) || ('HTTP ' + status);
+    var text, hint;
+
+    if (status === 401 || /invalid api key|jwt/i.test(message)) {
+      text = 'Supabase 密钥无效'; hint = '重新复制 anon public key，注意不要带空格或引号';
+    } else if (status === 404 && /relation|does not exist/i.test(message)) {
+      text = '找不到 tasks 表'; hint = '先把 supabase/schema.sql 粘到 SQL Editor 执行';
+    } else if (code === '42P01') {
+      text = '数据库里没有 tasks 表'; hint = '先执行 supabase/schema.sql';
+    } else if (code === '42501' || /row-level security|permission denied/i.test(message)) {
+      text = '行级安全（RLS）拦截了请求'; hint = '重新执行 supabase/schema.sql，确认 anon 策略已建好';
+    } else if (code === '23514') {
+      text = '数据校验失败'; hint = '优先级只能是 高 / 中 / 低，标题 1~120 字';
+    } else if (status === 0) {
+      text = '连不上 Supabase'; hint = '检查网络、Project URL 是否写错，或项目是否被暂停';
+    } else {
+      text = '数据库返回错误（HTTP ' + status + '）'; hint = message;
+    }
+
+    var err = new Error(text);
+    err.hint = hint;
+    err.isApiError = true;
+    err.detail = message;
+    return err;
+  }
+
+  /* ------------------------------ 小工具 ------------------------------ */
+
+  var toastTimer = null;
+  function toast(message, isError) {
+    el.toast.textContent = message;
+    el.toast.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.className = 'toast' + (isError ? ' error' : ''); }, isError ? 4200 : 2200);
+  }
+
+  function showError(err) {
+    var text = err && err.message ? err.message : '未知错误';
+    if (err && err.hint) text += '｜' + err.hint;
+    toast(text, true);
+    console.error(err);
+  }
+
+  function formatTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var diff = (Date.now() - d.getTime()) / 1000;
+    if (diff < 60) return '刚刚';
+    if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前';
+    if (diff < 86400) return Math.floor(diff / 3600) + ' 小时前';
+    var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function icon(name) {
+    var paths = {
+      check: '<path d="M20 6L9 17l-5-5"/>',
+      trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6l-1-14M10 11v6M14 11v6"/>',
+      alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5h.01"/>',
+      inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.5h13l3.5 6.5v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-7z"/>'
+    };
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || '') + '</svg>';
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function setStatus(ok, text) {
+    el.statusDot.className = 'dot' + (ok ? '' : ' off');
+    el.statusText.textContent = text;
+  }
+
+  /* ------------------------------ 配置界面 ------------------------------ */
+
+  function openSetup(prefill) {
+    var cfg = prefill || state.config || {};
+    el.cfgUrl.value = cfg.url || '';
+    el.cfgKey.value = cfg.key || '';
+    el.cfgErr.className = 'err';
+    el.cfgErr.textContent = '';
+    el.setupCard.hidden = false;
+    el.main.hidden = true;
+    el.settingsBtn.hidden = true;
+    el.shareBtn.hidden = true;
+    setStatus(false, '尚未连接数据库');
+    setTimeout(function () { el.cfgUrl.focus(); }, 60);
+  }
+
+  function enterMain() {
+    el.setupCard.hidden = true;
+    el.main.hidden = false;
+    el.settingsBtn.hidden = false;
+    el.shareBtn.hidden = false;
+    loadTasks();
+  }
+
+  el.saveCfgBtn.addEventListener('click', function () {
+    var url = el.cfgUrl.value;
+    var key = el.cfgKey.value;
+    var problem = validateConfig(url, key);
+    if (problem) {
+      el.cfgErr.className = 'err show';
+      el.cfgErr.textContent = problem;
+      return;
+    }
+
+    el.saveCfgBtn.disabled = true;
+    el.saveCfgBtn.textContent = '连接中…';
+
+    state.config = { url: normalizeUrl(url), key: key.trim() };
+
+    // 先试探性拉一次，确认 URL/key/表都可用
+    api('tasks?select=id&limit=1')
+      .then(function () {
+        saveConfig(state.config);
+        toast('连接成功');
+        enterMain();
+      })
+      .catch(function (err) {
+        state.config = null;
+        el.cfgErr.className = 'err show';
+        el.cfgErr.textContent = err.message + (err.hint ? '｜' + err.hint : '');
+        setStatus(false, '连接失败');
+      })
+      .finally(function () {
+        el.saveCfgBtn.disabled = false;
+        el.saveCfgBtn.textContent = '保存并连接';
+      });
+  });
+
+  el.settingsBtn.addEventListener('click', function () { openSetup(); });
+
+  el.shareBtn.addEventListener('click', function () {
+    if (!state.config) return;
+    var base = window.location.origin + window.location.pathname;
+    var link = base + '?sb_url=' + encodeURIComponent(state.config.url) + '&sb_key=' + encodeURIComponent(state.config.key);
+
+    var copy = function (text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(function () { toast('分享链接已复制'); });
+      }
+      // 兼容旧浏览器
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('分享链接已复制'); } catch (e) { toast('复制失败，请手动复制', true); }
+      document.body.removeChild(ta);
+    };
+
+    copy(link).catch(function () { toast('复制失败，请手动复制', true); });
+  });
+
+  /* ------------------------------ 数据请求 ------------------------------ */
+
+  function loadTasks(silent) {
+    if (state.loading) return;
+    state.loading = true;
+    el.refreshBtn.disabled = true;
+
+    var path = 'tasks?select=id,title,priority,completed,created_at&order=created_at.desc';
+    if (state.priority) path += '&priority=eq.' + encodeURIComponent(state.priority);
+
+    api(path)
+      .then(function (data) {
+        state.tasks = Array.isArray(data) ? data : [];
+        render();
+        setStatus(true, '已连接 Supabase');
+        if (state.priority) {
+          // 筛选时额外拉一次全量，用来算各优先级的计数
+          return api('tasks?select=id,priority,completed');
+        }
+        return null;
+      })
+      .then(function (all) {
+        if (all) renderStats(all);
+      })
+      .catch(function (err) {
+        setStatus(false, '连接异常');
+        if (!silent) showError(err);
+        el.list.innerHTML = '<div class="empty"><div class="icon">' + icon('alert') + '</div><p>数据加载失败</p><p class="tip">' + escapeHtml(err.message) + '</p></div>';
+      })
+      .finally(function () {
+        state.loading = false;
+        el.refreshBtn.disabled = false;
+      });
+  }
+
+  /* ------------------------------ 渲染 ------------------------------ */
+
+  function renderStats(all) {
+    var source = all || state.tasks;
+    var total = source.length;
+    var done = source.filter(function (t) { return t.completed; }).length;
+    var rate = total ? Math.round((done / total) * 100) : 0;
+
+    el.statTotal.textContent = total;
+    el.statDone.textContent = done;
+    el.statRate.innerHTML = rate + '<small>%</small>';
+
+    var counts = { all: total, '高': 0, '中': 0, '低': 0 };
+    source.forEach(function (t) { if (counts[t.priority] !== undefined) counts[t.priority] += 1; });
+    Object.keys(counts).forEach(function (key) {
+      var node = el.filters.querySelector('[data-count="' + key + '"]');
+      if (node) node.textContent = counts[key];
+    });
+  }
+
+  function render() {
+    if (!state.tasks.length) {
+      var tip = state.priority ? '当前「' + state.priority + '优先级」下没有任务' : '还没有任务，先在上面添加一条吧';
+      el.list.innerHTML =
+        '<div class="empty"><div class="icon">' + icon('inbox') + '</div>' +
+        '<p>' + tip + '</p><p class="tip">支持添加、完成、删除、按优先级筛选</p></div>';
+      renderStats();
+      return;
+    }
+
+    el.list.innerHTML = state.tasks.map(function (t) {
+      return (
+        '<div class="task' + (t.completed ? ' done' : '') + '" data-id="' + escapeHtml(t.id) + '">' +
+          '<button class="check" type="button" role="checkbox" aria-checked="' + (t.completed ? 'true' : 'false') + '" ' +
+            'aria-label="标记完成" data-action="toggle">' + icon('check') + '</button>' +
+          '<div class="body">' +
+            '<p class="title">' + escapeHtml(t.title) + '</p>' +
+            '<div class="meta">' +
+              '<span class="tag ' + ({ '高': 'high', '中': 'mid', '低': 'low' }[t.priority] || 'mid') + '">' + escapeHtml(t.priority) + '优先级</span>' +
+              '<span class="time">' + formatTime(t.created_at) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<button class="del" type="button" data-action="delete" aria-label="删除任务">' + icon('trash') + '</button>' +
+        '</div>'
+      );
+    }).join('');
+
+    renderStats();
+  }
+
+  /* ------------------------------ 交互 ------------------------------ */
+
+  el.form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var title = el.title.value.trim();
+    if (!title) { el.title.focus(); toast('先写点任务内容吧', true); return; }
+    if (title.length > TITLE_MAX) { toast('标题最多 ' + TITLE_MAX + ' 个字符', true); return; }
+
+    el.addBtn.disabled = true;
+    el.addBtn.textContent = '添加中…';
+
+    api('tasks?select=id,title,priority,completed,created_at', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: { title: title, priority: el.priority.value },
+    })
+      .then(function () {
+        el.title.value = '';
+        el.title.focus();
+        toast('已添加');
+        loadTasks(true);
+      })
+      .catch(showError)
+      .finally(function () {
+        el.addBtn.disabled = false;
+        el.addBtn.textContent = '添加任务';
+      });
+  });
+
+  el.filters.addEventListener('click', function (e) {
+    var btn = e.target.closest('.chip');
+    if (!btn) return;
+    var priority = btn.dataset.priority || '';
+    if (priority === state.priority) return;
+
+    state.priority = priority;
+    Array.prototype.forEach.call(el.filters.querySelectorAll('.chip'), function (c) {
+      c.setAttribute('aria-pressed', c.dataset.priority === priority ? 'true' : 'false');
+    });
+    el.list.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+    state.loading = false;
+    loadTasks();
+  });
+
+  el.list.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var row = btn.closest('.task');
+    if (!row) return;
+
+    var id = row.dataset.id;
+    var task = state.tasks.filter(function (t) { return String(t.id) === String(id); })[0];
+    if (!task) return;
+
+    if (btn.dataset.action === 'toggle') {
+      var next = !task.completed;
+      btn.setAttribute('aria-checked', next ? 'true' : 'false');
+      row.classList.toggle('done', next);
+      task.completed = next;
+      renderStats();
+
+      api('tasks?id=eq.' + encodeURIComponent(id) + '&select=id,completed', {
+        method: 'PATCH',
+        prefer: 'return=representation',
+        body: { completed: next },
+      }).catch(function (err) {
+        task.completed = !next;
+        btn.setAttribute('aria-checked', task.completed ? 'true' : 'false');
+        row.classList.toggle('done', task.completed);
+        renderStats();
+        showError(err);
+      });
+    }
+
+    if (btn.dataset.action === 'delete') {
+      if (!window.confirm('确定删除「' + task.title + '」？')) return;
+      btn.disabled = true;
+
+      api('tasks?id=eq.' + encodeURIComponent(id) + '&select=id', {
+        method: 'DELETE',
+        prefer: 'return=representation',
+      })
+        .then(function (data) {
+          if (!data || !data.length) throw new Error('任务不存在或已被删除');
+          toast('已删除');
+          loadTasks(true);
+        })
+        .catch(function (err) {
+          btn.disabled = false;
+          showError(err);
+        });
+    }
+  });
+
+  el.refreshBtn.addEventListener('click', function () { loadTasks(); });
+
+  /* ------------------------------ 启动 ------------------------------ */
+
+  applyQueryConfig();
+  state.config = readConfig();
+
+  if (state.config && !validateConfig(state.config.url, state.config.key)) {
+    setStatus(true, '已连接 Supabase');
+    enterMain();
+  } else {
+    openSetup();
+  }
+})();
+</script>
+</body>
+</html>
